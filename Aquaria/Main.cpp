@@ -22,6 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "DSQ.h"
 #ifdef __ANDROID__
 #include <android/log.h>
+#include <stdlib.h>
+#include <SDL.h>
 #endif
 
 
@@ -91,6 +93,10 @@ static void CheckConfig(void)
 		std::string extraDataDir = "";
 
 		const char *envPath = 0;
+		#ifdef __ANDROID__
+    setenv("AQUARIA_DATA_PATH", SDL_AndroidGetExternalStoragePath(), 1);
+    setenv("HOME", SDL_AndroidGetInternalStoragePath(), 1);
+#endif
 #ifdef BBGE_BUILD_UNIX
 		envPath = getenv("AQUARIA_DATA_PATH");
 		if (envPath)
