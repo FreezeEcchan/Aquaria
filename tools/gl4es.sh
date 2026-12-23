@@ -15,7 +15,9 @@ git clone --depth 1 --branch v1.1.6 https://github.com/ptitSeb/gl4es.git /tmp/gl
 
 export GL4ES_LIB="$(find /tmp/gl4es /tmp/gl4es-build -name libGL.a | head -n 1)"
 test -n "$GL4ES_LIB" || { echo "ERROR: libGL.a tidak ditemukan"; exit 1; }
-
+NDK_BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+"$NDK_BIN/llvm-nm" --defined-only --extern-only "$GL4ES_LIB" | awk 'NF==3 && $3 ~ /^gl[A-Z]/ {print $3, "gl4esx_" $3}' | sort -u > /tmp/rename.txt
+"$NDK_BIN/llvm-objcopy" --redefine-syms=/tmp/rename.txt "$GL4ES_LIB"
 python3 - <<'PY'
 import os
 from pathlib import Path
