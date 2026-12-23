@@ -95,7 +95,7 @@ static void CheckConfig(void)
 		const char *envPath = 0;
 		#ifdef __ANDROID__
     setenv("AQUARIA_DATA_PATH", SDL_AndroidGetExternalStoragePath(), 1);
-    setenv("HOME", SDL_AndroidGetInternalStoragePath(), 1);
+    setenv("HOME", SDL_AndroidGetExternalStoragePath(), 1);
 #endif
 #ifdef BBGE_BUILD_UNIX
 		envPath = getenv("AQUARIA_DATA_PATH");
