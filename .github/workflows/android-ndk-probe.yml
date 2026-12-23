@@ -1,3 +1,76 @@
+name: Aquaria OSE NDK Probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Android Command Line Tools, NDK & CMake
+        run: |
+          set -e
+          ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" "platforms;android-34" "ndk;26.3.11579264" "cmake;3.22.1"
+
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - name: Build TinyXML2, OpenAL Soft & SDL2 for arm64-v8a
+        run: |
+          set -e
+          DEPS_PREFIX="$RUNNER_TEMP/deps"
+          CMAKE_BIN="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          [ -x "$CMAKE_BIN" ] || CMAKE_BIN="cmake"
+          mkdir -p "$DEPS_PREFIX"
+
+          git clone --depth 1 https://github.com/leethomason/tinyxml2.git /tmp/tinyxml2
+          "$CMAKE_BIN" -S /tmp/tinyxml2 -B /tmp/tinyxml2-build \
+            -G Ninja \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DTINYXML2_BUILD_TESTING=OFF \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
+          "$CMAKE_BIN" --build /tmp/tinyxml2-build --target install
+
+          git clone --depth 1 --branch 1.23.1 https://github.com/kcat/openal-soft.git /tmp/openal-soft
+          "$CMAKE_BIN" -S /tmp/openal-soft -B /tmp/openal-soft-build \
+            -G Ninja \
+            -DLIBTYPE=STATIC \
+            -DALSOFT_EXAMPLES=OFF \
+            -DALSOFT_UTILS=OFF \
+            -DALSOFT_TESTS=OFF \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
+          "$CMAKE_BIN" --build /tmp/openal-soft-build --target install
+
+          git clone --depth 1 --branch release-2.30.10 https://github.com/libsdl-org/SDL.git /tmp/sdl2
+          "$CMAKE_BIN" -S /tmp/sdl2 -B /tmp/sdl2-build \
+            -G Ninja \
+            -DSDL_STATIC=ON \
+            -DSDL_SHARED=OFF \
+            -DSDL_TEST=OFF \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
+          "$CMAKE_BIN" --build /tmp/sdl2-build --target install
+
       - name: Configure & Test Build Aquaria OSE (first error only)
         run: |
           set -o pipefail
