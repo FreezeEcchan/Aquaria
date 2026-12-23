@@ -72,3 +72,4 @@ with open("CMakeLists.txt", "a") as c:
     c.write('\nset(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} '
             + os.environ["GL4ES_LIB"] + ' -llog -ldl -lm")\n')
 PY
+find . -name lgc.c -exec sed -i 's/strchr(svalue(mode)/__builtin_strchr(svalue(mode)/g' {} +
