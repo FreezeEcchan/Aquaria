@@ -93,3 +93,34 @@ for d in ("BBGE", "Aquaria"):
 if n == 0:
     raise SystemExit("ERROR: SDL_GL_SwapWindow tidak ditemukan")
 PY
+python3 - <<'PY'
+from pathlib import Path
+diag = r'''    static int n = 0;
+    if (n++ % 120 == 0)
+    {
+        typedef void (*R)(int,int,int,int,unsigned,unsigned,void*);
+        typedef void (*I)(unsigned,int*);
+        typedef unsigned (*E)(void);
+        typedef const unsigned char *(*S)(unsigned);
+        int W = 0, H = 0, vp[4] = {0,0,0,0};
+        unsigned char px[4] = {0,0,0,0};
+        SDL_GL_GetDrawableSize(w, &W, &H);
+        ((I)gl4es_GetProcAddress("glGetIntegerv"))(0x0BA2, vp);
+        ((R)gl4es_GetProcAddress("glReadPixels"))(W/2, H/2, 1, 1, 0x1908, 0x1401, px);
+        const unsigned char *r = ((S)gl4es_GetProcAddress("glGetString"))(0x1F01);
+        SDL_Log("AQDIAG frame=%d size=%dx%d vp=%d,%d,%d,%d pixel=%d,%d,%d err=0x%x gpu=%s",
+                n, W, H, vp[0], vp[1], vp[2], vp[3], px[0], px[1], px[2],
+                ((E)gl4es_GetProcAddress("glGetError"))(), r ? (const char*)r : "?");
+    }
+'''
+key = "static void AQ_SWAP(SDL_Window *w)\n{\n"
+found = 0
+for d in ("BBGE", "Aquaria"):
+    for f in Path(d).rglob("*.cpp"):
+        t = f.read_text(encoding="latin-1")
+        if key in t:
+            f.write_text(t.replace(key, key + diag), encoding="latin-1")
+            found += 1
+if found == 0:
+    raise SystemExit("ERROR: AQ_SWAP tidak ditemukan")
+PY
