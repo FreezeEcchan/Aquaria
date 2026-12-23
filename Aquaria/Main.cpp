@@ -20,6 +20,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "DSQ.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
+
 
 
 #ifdef BBGE_BUILD_WINDOWS
@@ -102,6 +106,9 @@ static void CheckConfig(void)
 		extraDataDir = AQUARIA_EXTRA_DATA_DIR;
 #endif
 
+#endif
+#ifdef __ANDROID__
+__android_log_print(ANDROID_LOG_ERROR, "AQUARIA", "SDL_main entered");
 #endif
 
         CheckConfig();
