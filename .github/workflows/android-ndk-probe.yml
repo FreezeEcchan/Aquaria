@@ -30,7 +30,7 @@ jobs:
       - name: Inspect CMakeLists around missing deps
         run: |
           sed -n '195,235p' CMakeLists.txt || true
-          ls -la External Dependencies 3rdparty 2>/dev/null || true
+          ls -la External Dependencies 3rdparty vendor 2>/dev/null || true
 
       - name: Probe CMake configure for arm64-v8a
         run: |
