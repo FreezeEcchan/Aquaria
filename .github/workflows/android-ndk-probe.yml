@@ -61,6 +61,12 @@ jobs:
 
           find "$DEPS_PREFIX" -maxdepth 4
 
+      - name: Check SDL options in CMakeLists
+        run: |
+          echo "--- CEK SDL ---"
+          sed -n '185,215p' CMakeLists.txt || true
+          echo "--- END ---"
+
       - name: Probe CMake configure for arm64-v8a
         run: |
           set -o pipefail
