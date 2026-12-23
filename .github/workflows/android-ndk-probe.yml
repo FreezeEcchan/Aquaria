@@ -27,9 +27,12 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
 
-      - name: Build TinyXML2 for arm64-v8a
+      - name: Build TinyXML2 & OpenAL Soft for arm64-v8a
         run: |
           set -e
+          DEPS_PREFIX="$RUNNER_TEMP/deps"
+          mkdir -p "$DEPS_PREFIX"
+
           git clone --depth 1 https://github.com/leethomason/tinyxml2.git /tmp/tinyxml2
           cmake -S /tmp/tinyxml2 -B /tmp/tinyxml2-build \
             -G Ninja \
@@ -38,21 +41,44 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 \
-            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/deps"
+            -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
           cmake --build /tmp/tinyxml2-build --target install
+
+          git clone --depth 1 https://github.com/kcat/openal-soft.git /tmp/openal-soft
+          cmake -S /tmp/openal-soft -B /tmp/openal-soft-build \
+            -G Ninja \
+            -DLIBTYPE=STATIC \
+            -DALSOFT_EXAMPLES=OFF \
+            -DALSOFT_UTILS=OFF \
+            -DALSOFT_TESTS=OFF \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
+          cmake --build /tmp/openal-soft-build --target install
+
+          find "$DEPS_PREFIX" -maxdepth 4
 
       - name: Probe CMake configure for arm64-v8a
         run: |
           set -o pipefail
           CMAKE_BIN="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
           [ -x "$CMAKE_BIN" ] || CMAKE_BIN="cmake"
+          DEPS_PREFIX="$RUNNER_TEMP/deps"
+          TINYXML2_LIB=$(find "$DEPS_PREFIX" -name "libtinyxml2*.a" | head -n 1)
+          OPENAL_LIB=$(find "$DEPS_PREFIX" -name "libopenal*.a" | head -n 1)
 
           "$CMAKE_BIN" -S . -B build-android \
             -G Ninja \
             -Wno-dev \
             -Wno-deprecated \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/deps" \
+            -DCMAKE_PREFIX_PATH="$DEPS_PREFIX" \
+            -DCMAKE_FIND_ROOT_PATH="$DEPS_PREFIX" \
+            -DTINYXML2_INCLUDE_DIRS="$DEPS_PREFIX/include" \
+            -DTINYXML2_LIBRARY="$TINYXML2_LIB" \
+            -DOPENAL_INCLUDE_DIR="$DEPS_PREFIX/include/AL" \
+            -DOPENAL_LIBRARY="$OPENAL_LIB" \
             -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 2>&1 | tee /tmp/cmake-probe.log || true
