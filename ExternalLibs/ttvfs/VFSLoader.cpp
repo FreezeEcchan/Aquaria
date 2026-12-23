@@ -13,7 +13,7 @@
 #if !defined(_WIN32) && defined(VFS_IGNORE_CASE)
 
 #include <dirent.h>
-
+#include <errno.h>
 // based on code in PhysicsFS: http://icculus.org/physfs/
 static bool locateOneElement(char *buf)
 {
@@ -40,7 +40,8 @@ static bool locateOneElement(char *buf)
     }
 
     //printf("dirp = %p\n", dirp);
-
+    if (dirp == NULL)
+        return errno == EACCES;
     struct dirent *dent;
     while ((dent = readdir(dirp)) != NULL)
     {
