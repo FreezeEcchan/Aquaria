@@ -93,13 +93,37 @@ jobs:
 
           main_cpp = Path("Aquaria/Main.cpp")
           txt = main_cpp.read_text(encoding="utf-8", errors="ignore")
-          txt_new = re.sub(r'extern\s+"C"\s+int\s+main\s*\(', 'extern "C" int SDL_main(', txt, count=1)
+          txt_new, n_main = re.subn(
+              r'(extern\s+"C"\s+int\s+)main\s*\(',
+              r'\1SDL_main(',
+              txt,
+              count=1,
+          )
+          print(f"Main.cpp patched: {n_main}")
           main_cpp.write_text(txt_new, encoding="utf-8")
 
           cmake = Path("CMakeLists.txt")
           c_txt = cmake.read_text(encoding="utf-8", errors="ignore")
-          c_txt = re.sub(r'add_executable\s*\(\s*aquaria\b', 'add_library(main SHARED', c_txt, count=1)
-          c_txt = re.sub(r'\baquaria(?=\s|\))', 'main', c_txt)
+
+          matches = re.findall(r'(?im)^\s*add_executable\s*\(\s*([^\s\)]+)', c_txt)
+          print("add_executable matches:", matches)
+          if not matches:
+              raise SystemExit("ERROR: tidak ada add_executable di CMakeLists.txt")
+
+          target_name = matches[0]
+          c_txt, n_exec = re.subn(
+              r'(?im)^(\s*)add_executable\s*\(\s*' + re.escape(target_name) + r'\b',
+              r'\1add_library(main SHARED',
+              c_txt,
+              count=1,
+          )
+          c_txt = re.sub(r'[^\S\r\n]*SDL2::SDL2main\b', '', c_txt)
+          c_txt = re.sub(r'[^\S\r\n]*\S*SDL2main\.a\b', '', c_txt)
+
+          if target_name != "main":
+              c_txt = re.sub(r'\b' + re.escape(target_name) + r'(?=\s|\))', 'main', c_txt)
+
+          print(f"CMakeLists.txt patched target '{target_name}' -> 'main' ({n_exec}x)")
           cmake.write_text(c_txt, encoding="utf-8")
           PY
 
