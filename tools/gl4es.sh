@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Pasang gl4es (penerjemah OpenGL PC ke OpenGL ES) untuk build Android
+set -e
+CMAKE_BIN="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+
+git clone --depth 1 --branch v1.1.6 https://github.com/ptitSeb/gl4es.git /tmp/gl4es
+"$CMAKE_BIN" -S /tmp/gl4es -B /tmp/gl4es-build -G Ninja \
+  -DCMAKE_MAKE_PROGRAM="$ANDROID_HOME/cmake/3.22.1/bin/ninja" \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DNOX11=ON -DNOEGL=ON -DSTATICLIB=ON -DDEFAULT_ES=2 \
+  -DCMAKE_C_FLAGS="-DNO_INIT_CONSTRUCTOR"
+"$CMAKE_BIN" --build /tmp/gl4es-build
+
+export GL4ES_LIB="$(find /tmp/gl4es /tmp/gl4es-build -name libGL.a | head -n 1)"
+test -n "$GL4ES_LIB" || { echo "ERROR: libGL.a tidak ditemukan"; exit 1; }
+
+python3 - <<'PY'
+import os
+from pathlib import Path
+
+helper = r'''#ifdef __ANDROID__
+#include <stdlib.h>
+#include <SDL.h>
+extern "C" {
+    void set_getprocaddress(void *(*)(const char *));
+    void set_getmainfbsize(void (*)(int *, int *));
+    void initialize_gl4es(void);
+    void *gl4es_GetProcAddress(const char *);
+}
+static void aq_fbsize(int *w, int *h)
+{
+    SDL_GL_GetDrawableSize(SDL_GL_GetCurrentWindow(), w, h);
+}
+static void *AQ_GL_PROC(const char *name)
+{
+    static bool ready = false;
+    if (!ready)
+    {
+        ready = true;
+        setenv("LIBGL_ES", "2", 1);
+        setenv("LIBGL_NOTEST", "1", 1);
+        set_getprocaddress(SDL_GL_GetProcAddress);
+        set_getmainfbsize(aq_fbsize);
+        initialize_gl4es();
+    }
+    return gl4es_GetProcAddress(name);
+}
+#else
+#define AQ_GL_PROC SDL_GL_GetProcAddress
+#endif
+'''
+
+count = 0
+for folder in ("BBGE", "Aquaria"):
+    for f in Path(folder).rglob("*.cpp"):
+        text = f.read_text(encoding="latin-1")
+        if "SDL_GL_GetProcAddress" not in text:
+            continue
+        text = text.replace("SDL_GL_GetProcAddress", "AQ_GL_PROC")
+        f.write_text(helper + text, encoding="latin-1")
+        print("gl4es dipasang di", f)
+        count += 1
+
+if count == 0:
+    raise SystemExit("ERROR: SDL_GL_GetProcAddress tidak ditemukan")
+
+with open("CMakeLists.txt", "a") as c:
+    c.write('\nset(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} '
+            + os.environ["GL4ES_LIB"] + ' -llog -ldl -lm")\n')
+PY
