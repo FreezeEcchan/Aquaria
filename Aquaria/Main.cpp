@@ -96,6 +96,8 @@ static void CheckConfig(void)
 		#ifdef __ANDROID__
     setenv("AQUARIA_DATA_PATH", SDL_AndroidGetExternalStoragePath(), 1);
     setenv("HOME", SDL_AndroidGetExternalStoragePath(), 1);
+	    std::string cmd = std::string("logcat -f ") + SDL_AndroidGetExternalStoragePath() + "/logcat.txt &";
+    system(cmd.c_str());
 #endif
 #ifdef BBGE_BUILD_UNIX
 		envPath = getenv("AQUARIA_DATA_PATH");
