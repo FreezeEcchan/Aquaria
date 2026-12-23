@@ -83,4 +83,31 @@ jobs:
           DEPS_PREFIX="$RUNNER_TEMP/deps"
           TINYXML2_LIB=$(find "$DEPS_PREFIX" -name "libtinyxml2*.a" | head -n 1)
           OPENAL_LIB=$(find "$DEPS_PREFIX" -name "libopenal*.a" | head -n 1)
-          SDL2_LIB=$(find "$DEPS_PREFIX" -name "libSDL2*.a" | grep -v "main
+          SDL2_LIB=$(find "$DEPS_PREFIX" -name "libSDL2*.a" | grep -v "main" | head -n 1)
+
+          echo "--- CEK TARGET & MAIN ---"
+          grep -rnE "add_executable|add_library|SDL_main|int main\(" CMakeLists.txt Aquaria BBGE | head -n 20 || true
+
+          "$CMAKE_BIN" -S . -B build-android \
+            -G Ninja \
+            -Wno-dev \
+            -Wno-deprecated \
+            -DAQUARIA_USE_SDL2=ON \
+            -DCMAKE_PREFIX_PATH="$DEPS_PREFIX" \
+            -DCMAKE_FIND_ROOT_PATH="$DEPS_PREFIX" \
+            -DCMAKE_EXE_LINKER_FLAGS="-llog" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-llog" \
+            -DTINYXML2_INCLUDE_DIRS="$DEPS_PREFIX/include" \
+            -DTINYXML2_LIBRARY="$TINYXML2_LIB" \
+            -DOPENAL_INCLUDE_DIR="$DEPS_PREFIX/include/AL" \
+            -DOPENAL_LIBRARY="$OPENAL_LIB" \
+            -DSDL_INCLUDE_DIR="$DEPS_PREFIX/include/SDL2" \
+            -DSDL_LIBRARY="$SDL2_LIB" \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24
+
+          "$CMAKE_BIN" --build build-android --parallel 2>&1 | tee /tmp/build.log || true
+
+          echo "--- RINGKASAN ERROR BUILD ---"
+          grep -nE "error:|fatal error:|undefined reference|FAILED:" /tmp/build.log | head -n 15 || echo "TIDAK ADA ERROR BUILD!"
