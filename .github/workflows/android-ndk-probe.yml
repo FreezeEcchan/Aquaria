@@ -79,7 +79,8 @@ jobs:
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
           "$CMAKE_BIN" --build /tmp/sdl2-build --target install
-
+      - name: Pasang gl4es
+        run: bash tools/gl4es.sh
       - name: Patch & Build libmain.so (Aquaria OSE)
         run: |
           set -e
