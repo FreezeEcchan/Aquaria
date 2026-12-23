@@ -73,3 +73,23 @@ with open("CMakeLists.txt", "a") as c:
             + os.environ["GL4ES_LIB"] + ' -llog -ldl -lm")\n')
 PY
 find . -name lgc.c -exec sed -i 's/strchr(svalue(mode)/__builtin_strchr(svalue(mode)/g' {} +
+python3 - <<'PY'
+from pathlib import Path
+h = '''#include <SDL.h>
+extern "C" void *gl4es_GetProcAddress(const char *);
+static void AQ_SWAP(SDL_Window *w)
+{
+    ((void (*)(void))gl4es_GetProcAddress("glFlush"))();
+    SDL_GL_SwapWindow(w);
+}
+'''
+n = 0
+for d in ("BBGE", "Aquaria"):
+    for f in Path(d).rglob("*.cpp"):
+        t = f.read_text(encoding="latin-1")
+        if "SDL_GL_SwapWindow(" in t:
+            f.write_text(h + t.replace("SDL_GL_SwapWindow(", "AQ_SWAP("), encoding="latin-1")
+            n += 1
+if n == 0:
+    raise SystemExit("ERROR: SDL_GL_SwapWindow tidak ditemukan")
+PY
