@@ -31,10 +31,12 @@ jobs:
         run: |
           set -e
           DEPS_PREFIX="$RUNNER_TEMP/deps"
+          CMAKE_BIN="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          [ -x "$CMAKE_BIN" ] || CMAKE_BIN="cmake"
           mkdir -p "$DEPS_PREFIX"
 
           git clone --depth 1 https://github.com/leethomason/tinyxml2.git /tmp/tinyxml2
-          cmake -S /tmp/tinyxml2 -B /tmp/tinyxml2-build \
+          "$CMAKE_BIN" -S /tmp/tinyxml2 -B /tmp/tinyxml2-build \
             -G Ninja \
             -DBUILD_SHARED_LIBS=OFF \
             -DTINYXML2_BUILD_TESTING=OFF \
@@ -42,20 +44,22 @@ jobs:
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
-          cmake --build /tmp/tinyxml2-build --target install
+          "$CMAKE_BIN" --build /tmp/tinyxml2-build --target install
 
           git clone --depth 1 https://github.com/kcat/openal-soft.git /tmp/openal-soft
-          cmake -S /tmp/openal-soft -B /tmp/openal-soft-build \
+          "$CMAKE_BIN" -S /tmp/openal-soft -B /tmp/openal-soft-build \
             -G Ninja \
             -DLIBTYPE=STATIC \
             -DALSOFT_EXAMPLES=OFF \
             -DALSOFT_UTILS=OFF \
             -DALSOFT_TESTS=OFF \
+            -DCMAKE_CXX_SCAN_DEPS=OFF \
+            -DCMAKE_CXX_MODULE_STD=0 \
             -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
-          cmake --build /tmp/openal-soft-build --target install
+          "$CMAKE_BIN" --build /tmp/openal-soft-build --target install
 
           find "$DEPS_PREFIX" -maxdepth 4
 
