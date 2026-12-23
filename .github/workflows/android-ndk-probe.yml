@@ -76,6 +76,7 @@ jobs:
           set -o pipefail
           sed -i 's|#    include <sys/dir.h>|#    include <dirent.h>|g' ExternalLibs/ttvfs/VFSTools.cpp
           sed -i 's|#include <sys/dir.h>|#include <dirent.h>|g' ExternalLibs/ttvfs/VFSTools.cpp
+          grep -rnE 'GetErrorStr[12]\(\)' Aquaria BBGE | cut -d: -f1 | sort -u | xargs -r sed -i -E 's/GetErrorStr[12]\(\)/ErrorStr()/g'
 
           CMAKE_BIN="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
           [ -x "$CMAKE_BIN" ] || CMAKE_BIN="cmake"
