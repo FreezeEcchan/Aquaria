@@ -27,7 +27,7 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
 
-      - name: Build TinyXML2 & OpenAL Soft for arm64-v8a
+      - name: Build TinyXML2, OpenAL Soft & SDL2 for arm64-v8a
         run: |
           set -e
           DEPS_PREFIX="$RUNNER_TEMP/deps"
@@ -59,13 +59,19 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
           "$CMAKE_BIN" --build /tmp/openal-soft-build --target install
 
-          find "$DEPS_PREFIX" -maxdepth 4
+          git clone --depth 1 --branch release-2.30.10 https://github.com/libsdl-org/SDL.git /tmp/sdl2
+          "$CMAKE_BIN" -S /tmp/sdl2 -B /tmp/sdl2-build \
+            -G Ninja \
+            -DSDL_STATIC=ON \
+            -DSDL_SHARED=OFF \
+            -DSDL_TEST=OFF \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX"
+          "$CMAKE_BIN" --build /tmp/sdl2-build --target install
 
-      - name: Check SDL options in CMakeLists
-        run: |
-          echo "--- CEK SDL ---"
-          sed -n '185,215p' CMakeLists.txt || true
-          echo "--- END ---"
+          find "$DEPS_PREFIX/lib" -maxdepth 2
 
       - name: Probe CMake configure for arm64-v8a
         run: |
@@ -75,22 +81,25 @@ jobs:
           DEPS_PREFIX="$RUNNER_TEMP/deps"
           TINYXML2_LIB=$(find "$DEPS_PREFIX" -name "libtinyxml2*.a" | head -n 1)
           OPENAL_LIB=$(find "$DEPS_PREFIX" -name "libopenal*.a" | head -n 1)
+          SDL2_LIB=$(find "$DEPS_PREFIX" -name "libSDL2*.a" | grep -v "main" | head -n 1)
 
           "$CMAKE_BIN" -S . -B build-android \
             -G Ninja \
             -Wno-dev \
             -Wno-deprecated \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DAQUARIA_USE_SDL2=ON \
             -DCMAKE_PREFIX_PATH="$DEPS_PREFIX" \
             -DCMAKE_FIND_ROOT_PATH="$DEPS_PREFIX" \
             -DTINYXML2_INCLUDE_DIRS="$DEPS_PREFIX/include" \
             -DTINYXML2_LIBRARY="$TINYXML2_LIB" \
             -DOPENAL_INCLUDE_DIR="$DEPS_PREFIX/include/AL" \
             -DOPENAL_LIBRARY="$OPENAL_LIB" \
+            -DSDL_INCLUDE_DIR="$DEPS_PREFIX/include/SDL2" \
+            -DSDL_LIBRARY="$SDL2_LIB" \
             -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-24 2>&1 | tee /tmp/cmake-probe.log || true
+            -DANDROID_PLATFORM=android-24 2>&1 | tee /tmp/cmake-probe.log
 
           echo "--- RINGKASAN ERROR ---"
-          grep -nE "CMake Error|fatal error:|Could NOT find|No such file|undefined reference" /tmp/cmake-probe.log | tail -n 30 || true
-          exit 1
+          grep -nE "CMake Error|fatal error:|Could NOT find|No such file|undefined reference" /tmp/cmake-probe.log | tail -n 30 || echo "TIDAK ADA ERROR! CONFIGURE LOLOS!"
