@@ -44,6 +44,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <assert.h>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#include <unistd.h>
+#endif
+
 #ifdef BBGE_BUILD_VFS
 #  include "ttvfs.h"
 #  ifndef VFS_IGNORE_CASE
@@ -371,7 +376,11 @@ void drawCircle(float radius, int stepSize)
 void exit_error(const std::string &message)
 {
 	errorLog(message);
+#ifdef __ANDROID__
+	_exit(1);
+#else
 	exit(1);
+#endif
 }
 
 std::string parseCommand(const std::string &line, const std::string &command)
@@ -486,6 +495,9 @@ void debugLog(const std::string &s)
 		core->debugLog(s);
 	else
 	{
+#ifdef __ANDROID__
+		__android_log_print(ANDROID_LOG_INFO, "AQUARIA", "%s", s.c_str());
+#endif
 		//MessageBox(0, s.c_str(), "DebugLog (Core Not Initalized)", MB_OK);
 	}
 }
@@ -841,6 +853,9 @@ void cocoaMessageBox(const std::string &title, const std::string &msg);
 
 void messageBox(const std::string& title, const std::string &msg)
 {
+#ifdef __ANDROID__
+	__android_log_print(ANDROID_LOG_ERROR, "AQUARIA", "%s: %s", title.c_str(), msg.c_str());
+#endif
 #ifdef BBGE_BUILD_WINDOWS
     MessageBox (0,msg.c_str(),title.c_str(),MB_OK);
 #elif SDL_VERSION_ATLEAST(2,0,0)
