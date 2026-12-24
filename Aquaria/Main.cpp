@@ -79,7 +79,7 @@ static void CheckConfig(void)
 						int			nCmdShow)			// Window Show State
 	{
 		#ifdef _DEBUG
-			_CrtSetDbgFlag ( _CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF); 
+			_CrtSetDbgFlag ( _CRTDBG_ALLOC_MEM_DF | _CRT_LEAK_CHECK_DF); 
 			_CrtSetReportMode ( _CRT_ERROR, _CRTDBG_MODE_DEBUG);
 		#endif
 
@@ -93,11 +93,17 @@ static void CheckConfig(void)
 		std::string extraDataDir = "";
 
 		const char *envPath = 0;
-		#ifdef __ANDROID__
-    setenv("AQUARIA_DATA_PATH", SDL_AndroidGetExternalStoragePath(), 1);
-    setenv("HOME", SDL_AndroidGetExternalStoragePath(), 1);
-	    std::string cmd = std::string("logcat -f ") + SDL_AndroidGetExternalStoragePath() + "/logcat.txt &";
-    system(cmd.c_str());
+#ifdef __ANDROID__
+		const char *storagePath = SDL_AndroidGetExternalStoragePath();
+		if (storagePath && storagePath[0] != '\0')
+		{
+			setenv("AQUARIA_DATA_PATH", storagePath, 1);
+			setenv("HOME", storagePath, 1);
+		}
+		else
+		{
+			__android_log_print(ANDROID_LOG_ERROR, "AQUARIA", "SDL_AndroidGetExternalStoragePath() returned empty/null");
+		}
 #endif
 #ifdef BBGE_BUILD_UNIX
 		envPath = getenv("AQUARIA_DATA_PATH");
@@ -116,7 +122,7 @@ static void CheckConfig(void)
 
 #endif
 #ifdef __ANDROID__
-__android_log_print(ANDROID_LOG_ERROR, "AQUARIA", "SDL_main entered");
+		__android_log_print(ANDROID_LOG_INFO, "AQUARIA", "SDL_main entered");
 #endif
 
         CheckConfig();
@@ -132,4 +138,3 @@ __android_log_print(ANDROID_LOG_ERROR, "AQUARIA", "SDL_main entered");
 
 		return (0);
 	}
-
