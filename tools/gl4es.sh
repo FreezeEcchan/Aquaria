@@ -139,3 +139,18 @@ if not ok1:
     raise SystemExit("ERROR: initGraphicsLibrary tidak ditemukan")
 f.write_text(t, encoding="latin-1")
 PY
+
+# Matikan frame buffer (efek layar) di Android
+python3 - <<'PY'
+import re
+from pathlib import Path
+
+f = Path("BBGE/FrameBuffer.cpp")
+t = f.read_text(encoding="latin-1")
+m = re.search(r'bool\s+FrameBuffer::init\s*\([^)]*\)\s*\{', t)
+if not m:
+    raise SystemExit("ERROR: FrameBuffer::init tidak ditemukan")
+add = '\n#ifdef __ANDROID__\n    return false;\n#endif\n'
+f.write_text(t[:m.end()] + add + t[m.end():], encoding="latin-1")
+print("FrameBuffer dimatikan untuk Android")
+PY
