@@ -97,3 +97,45 @@ for d in ("BBGE", "Aquaria"):
 if n == 0:
     raise SystemExit("ERROR: SDL_GL_SwapWindow tidak ditemukan")
 PY
+
+# Paksa resolusi game mengikuti ukuran layar HP
+python3 - <<'PY'
+import re
+from pathlib import Path
+
+f = Path("BBGE/Core.cpp")
+t = f.read_text(encoding="latin-1")
+
+def patch(text, pattern, make):
+    m = re.search(pattern, text)
+    if not m:
+        return text, False
+    return text[:m.end()] + make(m.group(1), m.group(2)) + text[m.end():], True
+
+t, ok1 = patch(t, r'bool\s+Core::initGraphicsLibrary\s*\(\s*int\s+(\w+)\s*,\s*int\s+(\w+)[^)]*\)\s*\{', lambda w, h: f'''
+#ifdef __ANDROID__
+    {{
+        SDL_InitSubSystem(SDL_INIT_VIDEO);
+        SDL_DisplayMode m;
+        if (SDL_GetCurrentDisplayMode(0, &m) == 0 && m.w > 0 && m.h > 0)
+        {{
+            {w} = m.w > m.h ? m.w : m.h;
+            {h} = m.w > m.h ? m.h : m.w;
+        }}
+        SDL_Log("AQSIZE %dx%d", (int){w}, (int){h});
+    }}
+#endif
+''')
+
+t, ok2 = patch(t, r'void\s+Core::enable2DWide\s*\(\s*int\s+(\w+)\s*,\s*int\s+(\w+)\s*\)\s*\{', lambda w, h: f'''
+#ifdef __ANDROID__
+    {w} = width;
+    {h} = height;
+#endif
+''')
+
+print("initGraphicsLibrary:", ok1, "enable2DWide:", ok2)
+if not ok1:
+    raise SystemExit("ERROR: initGraphicsLibrary tidak ditemukan")
+f.write_text(t, encoding="latin-1")
+PY
