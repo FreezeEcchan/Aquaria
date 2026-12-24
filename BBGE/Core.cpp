@@ -35,6 +35,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <assert.h>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
+
 #if __APPLE__
 #include <Carbon/Carbon.h>
 #endif
@@ -844,7 +848,11 @@ void Core::messageBox(const std::string &title, const std::string &msg)
 }
 
 void Core::debugLog(const std::string &s)
+void Core::debugLog(const std::string &s)
 {
+#ifdef __ANDROID__
+	__android_log_print(ANDROID_LOG_INFO, "AQUARIA", "%s", s.c_str());
+#endif
 	if (debugLogActive)
 	{
 		_logOut << s << std::endl;
@@ -1978,12 +1986,12 @@ bool Core::initGraphicsLibrary(int width, int height, bool fullscreen, int vsync
 			flags |= SDL_WINDOW_FULLSCREEN;
 		gScreen = SDL_CreateWindow(appName.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, flags);
 		if (gScreen == NULL)
+				if (gScreen == NULL)
 		{
 			std::ostringstream os;
 			os << "Couldn't set resolution [" << width << "x" << height << "]\n" << SDL_GetError();
 			errorLog(os.str());
-			SDL_Quit();
-			exit(0);
+			return false;
 		}
 		gGLctx = SDL_GL_CreateContext(gScreen);
 		if (gGLctx == NULL)
@@ -1991,8 +1999,7 @@ bool Core::initGraphicsLibrary(int width, int height, bool fullscreen, int vsync
 			std::ostringstream os;
 			os << "Couldn't create OpenGL context!\n" << SDL_GetError();
 			errorLog(os.str());
-			SDL_Quit();
-			exit(0);
+			return false;
 		}
 #else
 		Uint32 flags = 0;
@@ -3631,12 +3638,9 @@ void Core::pollEvents()
 			#ifdef BBGE_BUILD_SDL2
 			case SDL_WINDOWEVENT:
 			{
-				if (event.window.event == SDL_WINDOWEVENT_CLOSE)
+								if (event.window.event == SDL_WINDOWEVENT_CLOSE)
 				{
-					SDL_Quit();
-					_exit(0);
-					//loopDone = true;
-					//quit();
+					loopDone = true;
 				}
 			}
 			break;
@@ -3688,11 +3692,8 @@ void Core::pollEvents()
 			break;
 			#endif
 
-			case SDL_QUIT:
-				SDL_Quit();
-				_exit(0);
-				//loopDone = true;
-				//quit();
+						case SDL_QUIT:
+				loopDone = true;
 			break;
 
 			case SDL_SYSWMEVENT:
