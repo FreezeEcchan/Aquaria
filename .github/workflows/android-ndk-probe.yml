@@ -175,7 +175,8 @@ jobs:
           DEPS_PREFIX="$RUNNER_TEMP/deps"
           mkdir -p "$APP_DIR/app/src/main/java"
           mkdir -p "$APP_DIR/app/src/main/jniLibs/arm64-v8a"
-          mkdir -p "$APP_DIR/app/src/main/res/values"
+                    mkdir -p "$APP_DIR/app/src/main/res/values"
+          mkdir -p "$APP_DIR/app/src/main/res/values-v28"
 
           cp -r /tmp/sdl2/android-project/app/src/main/java/org "$APP_DIR/app/src/main/java/"
           cp build-android/libmain.so "$APP_DIR/app/src/main/jniLibs/arm64-v8a/"
@@ -184,6 +185,20 @@ jobs:
           cat > "$APP_DIR/app/src/main/res/values/strings.xml" <<'EOF'
           <resources>
               <string name="app_name">Aquaria OSE</string>
+          </resources>
+          EOF
+
+          cat > "$APP_DIR/app/src/main/res/values/styles.xml" <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.NoTitleBar.Fullscreen" />
+          </resources>
+          EOF
+
+          cat > "$APP_DIR/app/src/main/res/values-v28/styles.xml" <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+              </style>
           </resources>
           EOF
 
@@ -196,7 +211,7 @@ jobs:
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
               <application
                   android:label="@string/app_name"
-                  android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+                  android:theme="@style/AppTheme"
                   android:allowBackup="true"
                   android:hardwareAccelerated="true">
                   <activity
