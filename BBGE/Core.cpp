@@ -848,7 +848,6 @@ void Core::messageBox(const std::string &title, const std::string &msg)
 }
 
 void Core::debugLog(const std::string &s)
-void Core::debugLog(const std::string &s)
 {
 #ifdef __ANDROID__
 	__android_log_print(ANDROID_LOG_INFO, "AQUARIA", "%s", s.c_str());
@@ -1986,7 +1985,6 @@ bool Core::initGraphicsLibrary(int width, int height, bool fullscreen, int vsync
 			flags |= SDL_WINDOW_FULLSCREEN;
 		gScreen = SDL_CreateWindow(appName.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, flags);
 		if (gScreen == NULL)
-				if (gScreen == NULL)
 		{
 			std::ostringstream os;
 			os << "Couldn't set resolution [" << width << "x" << height << "]\n" << SDL_GetError();
