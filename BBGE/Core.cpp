@@ -1991,7 +1991,7 @@ bool Core::initGraphicsLibrary(int width, int height, bool fullscreen, int vsync
 			errorLog(os.str());
 			return false;
 		}
-		gGLctx = SDL_GL_CreateContext(gScreen);
+				gGLctx = SDL_GL_CreateContext(gScreen);
 		if (gGLctx == NULL)
 		{
 			std::ostringstream os;
@@ -1999,6 +1999,22 @@ bool Core::initGraphicsLibrary(int width, int height, bool fullscreen, int vsync
 			errorLog(os.str());
 			return false;
 		}
+#ifdef __ANDROID__
+		{
+			int winW = 0, winH = 0, drawW = 0, drawH = 0;
+			SDL_GetWindowSize(gScreen, &winW, &winH);
+			SDL_GL_GetDrawableSize(gScreen, &drawW, &drawH);
+			if (winW > 0 && winH > 0)
+			{
+				this->width = winW;
+				this->height = winH;
+				aspectX = winW;
+				aspectY = winH;
+				aspect = aspectX / aspectY;
+			}
+			SDL_Log("AQWINSIZE win=%dx%d draw=%dx%d", winW, winH, drawW, drawH);
+		}
+#endif
 #else
 		Uint32 flags = 0;
 		flags = SDL_OPENGL;
@@ -3639,6 +3655,18 @@ void Core::pollEvents()
 								if (event.window.event == SDL_WINDOWEVENT_CLOSE)
 				{
 					loopDone = true;
+				}
+			}
+			break;
+
+						case SDL_MOUSEBUTTONDOWN:
+			{
+				if (_hasFocus && updateMouse)
+				{
+					mouse.lastPosition = mouse.position;
+					mouse.position.x = ((event.button.x) * (float(virtualWidth)/float(getWindowWidth()))) - getVirtualOffX();
+					mouse.position.y = event.button.y * (float(virtualHeight)/float(getWindowHeight()));
+					mouse.change = mouse.position - mouse.lastPosition;
 				}
 			}
 			break;
