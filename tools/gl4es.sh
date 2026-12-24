@@ -154,3 +154,49 @@ add = '\n#ifdef __ANDROID__\n    return false;\n#endif\n'
 f.write_text(t[:m.end()] + add + t[m.end():], encoding="latin-1")
 print("FrameBuffer dimatikan untuk Android")
 PY
+
+# Tahan ketukan singkat supaya terbaca sebagai klik
+python3 - <<'PY'
+from pathlib import Path
+h = '''#include <SDL.h>
+static Uint32 aqDownAt = 0;
+static int SDLCALL aqWatch(void *, SDL_Event *e)
+{
+    if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT)
+    {
+        aqDownAt = SDL_GetTicks() | 1;
+        SDL_Log("AQTAP %d,%d", e->button.x, e->button.y);
+    }
+    return 0;
+}
+static Uint32 AQ_GetMouseState(int *x, int *y)
+{
+    static bool added = false;
+    if (!added)
+    {
+        added = true;
+        SDL_AddEventWatch(aqWatch, 0);
+    }
+    Uint32 s = SDL_GetMouseState(x, y);
+    if (aqDownAt)
+    {
+        Uint32 t = SDL_GetTicks() - aqDownAt;
+        if (t < 80)
+            s &= ~SDL_BUTTON_LMASK;
+        else if (t < 250)
+            s |= SDL_BUTTON_LMASK;
+    }
+    return s;
+}
+'''
+n = 0
+for d in ("BBGE", "Aquaria"):
+    for f in Path(d).rglob("*.cpp"):
+        t = f.read_text(encoding="latin-1")
+        if "SDL_GetMouseState(" in t:
+            f.write_text(h + t.replace("SDL_GetMouseState(", "AQ_GetMouseState("), encoding="latin-1")
+            print("ketukan dipasang di", f)
+            n += 1
+if n == 0:
+    raise SystemExit("ERROR: SDL_GetMouseState tidak ditemukan")
+PY
